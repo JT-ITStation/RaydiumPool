@@ -1,0 +1,22 @@
+{
+  "bump": 255,
+  "amm_config": "3h2e43PunVA5K34vwKCLHWhZF4aZpyaC9RmxvshGAQpL",
+  "owner": "CJKrW95iMGECdjWtdDnWDAx2cBH7pFE9VywnULfwMapf",
+  "token_mint_0": "So11111111111111111111111111111111111111112",
+  "token_mint_1": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "token_vault_0": "4ct7br2vTPzfdmY3S5HLtTxcGSBfn6pnw98hsS6v359A",
+  "token_vault_1": "5it83u57VRrVgc51oNV19TTmAJuffPx5GtGwQr7gQNUo",
+  "observation_key": "3Y695CuQ8AP4anbwAqiEBeQF9KxqHFr8piEwvw3UePnQ",
+  "mint_decimals_0": 9,
+  "mint_decimals_1": 6,
+  "tick_spacing": 1,
+  "liquidity": 199592476963101,
+  "sqrt_price_x64": 7531659219966473478,
+  "tick_current": -17917,
+  "fee_growth_global_0_x64": 4016634347105192378,
+  "fee_growth_global_1_x64": 714182709546780380,
+  "protocol_fees_token_0": 8509750,
+  "protocol_fees_token_1": 0,
+  "status": 0,
+  "open_time": 0
+}
