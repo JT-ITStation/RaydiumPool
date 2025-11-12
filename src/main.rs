@@ -8,6 +8,18 @@ use colored::*;
 use dotenv::dotenv;
 use std::env;
 
+// Fonction helper pour formater la TVL
+fn format_tvl(tvl: f64) -> String {
+    if tvl >= 1_000_000_000.0 {
+        format!("${:.2}B", tvl / 1_000_000_000.0)
+    } else if tvl >= 1_000_000.0 {
+        format!("${:.2}M", tvl / 1_000_000.0)
+    } else if tvl >= 1_000.0 {
+        format!("${:.2}K", tvl / 1_000.0)
+    } else {
+        format!("${:.2}", tvl)
+    }
+}
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -47,6 +59,10 @@ async fn main() -> Result<()> {
             run_search(&args[2]).await?;
         }
         "top" => run_top_pools().await?,
+        "top-real" => {
+            let limit = if args.len() >= 3 { args[2].parse().unwrap_or(20) } else { 20 };
+            run_top_pools_real(limit).await?;
+        }
         "help" => print_menu(),
         _ => {
             println!("{}", format!("❌ Commande inconnue: {}", args[1]).red());
@@ -66,7 +82,8 @@ fn print_menu() {
     println!("{} {}", "blockchain <pool>".bright_green(), "- Info blockchain directe".white());
     println!("{} {}", "watch <pool> [interval]".bright_green(), "- Surveillance temps réel".white());
     println!("{} {}", "search <mint_address>".bright_green(), "- Rechercher pools par mint".white());
-    println!("{} {}", "top".bright_green(), "- Top pools majeures".white());
+    println!("{} {}", "top".bright_green(), "- Top 3 pools majeures (rapide)".white());
+    println!("{} {}", "top-real [limit]".bright_green(), "- Top N pools par TVL (rapide et précis)".white());
     println!("{} {}", "help".bright_green(), "- Afficher ce menu".white());
     println!();
     println!("{}", "=".repeat(80).bright_blue());
@@ -95,7 +112,7 @@ async fn run_api_examples() -> Result<()> {
                 pool.mint_b.address
             );
             if let Some(tvl) = pool.tvl {
-                println!("  {} ${:.2}", "TVL:".bright_white(), tvl.to_string().bright_green());
+                println!("  {} {}", "TVL:".bright_white(), format_tvl(tvl).bright_green());
             }
             if let Some(price) = pool.price {
                 println!("  {} {:.6}", "Prix:".bright_white(), price);
@@ -115,7 +132,7 @@ async fn run_api_examples() -> Result<()> {
                 );
                 println!("     {} {}", "ID:".bright_white(), pool.id);
                 if let Some(tvl) = pool.tvl {
-                    println!("     {} ${:.2}", "TVL:".bright_white(), tvl.to_string().bright_green());
+                    println!("     {} {}", "TVL:".bright_white(), format_tvl(tvl).bright_green());
                 }
             }
         }
@@ -223,7 +240,7 @@ async fn run_search(query: &str) -> Result<()> {
                     );
                     println!("     {} {}", "ID:".bright_white(), pool.id);
                     if let Some(tvl) = pool.tvl {
-                        println!("     {} ${:.2}", "TVL:".bright_white(), tvl.to_string().bright_green());
+                        println!("     {} {}", "TVL:".bright_white(), format_tvl(tvl).bright_green());
                     }
                 }
             }
@@ -240,7 +257,7 @@ async fn run_search(query: &str) -> Result<()> {
 async fn run_top_pools() -> Result<()> {
     use api::RaydiumApiClient;
 
-    println!("{}", "🏆 Top pools majeures".bright_cyan().bold());
+    println!("{}", "🏆 Top pools majeures (version rapide)".bright_cyan().bold());
     let client = RaydiumApiClient::new();
 
     match client.get_top_pools().await {
@@ -253,9 +270,42 @@ async fn run_top_pools() -> Result<()> {
                 );
                 println!("      {} {}", "Pool:".bright_white(), pool.id);
                 if let Some(tvl) = pool.tvl {
-                    println!("      {} ${:.2}", "TVL:".bright_white(), tvl.to_string().bright_green());
+                    println!("      {} {}", "TVL:".bright_white(), format_tvl(tvl).bright_green());
                 }
             }
+        }
+        Err(e) => println!("{}", format!("❌ {}", e).red()),
+    }
+
+    Ok(())
+}
+
+async fn run_top_pools_real(limit: usize) -> Result<()> {
+    use api::RaydiumApiClient;
+
+    println!("{}", format!("🏆 Top {} pools par TVL", limit).bright_cyan().bold());
+    
+    let client = RaydiumApiClient::new();
+
+    match client.get_top_pools_by_tvl(limit).await {
+        Ok(pools) => {
+            println!("\n{}", "=".repeat(80).bright_blue());
+            for (i, pool) in pools.iter().enumerate() {
+                println!("\n  #{}. {} / {}", 
+                    i + 1,
+                    pool.mint_a.symbol.as_ref().unwrap_or(&"?".to_string()).bright_yellow().bold(),
+                    pool.mint_b.symbol.as_ref().unwrap_or(&"?".to_string()).bright_yellow().bold()
+                );
+                println!("      {} {}", "Pool ID:".bright_white(), pool.id);
+                println!("      {} {}", "Type:".bright_white(), pool.pool_type.as_ref().unwrap_or(&"N/A".to_string()));
+                if let Some(tvl) = pool.tvl {
+                    println!("      {} {}", "TVL:".bright_white(), format_tvl(tvl).bright_green().bold());
+                }
+                if let Some(price) = pool.price {
+                    println!("      {} {:.6}", "Prix:".bright_white(), price);
+                }
+            }
+            println!("\n{}", "=".repeat(80).bright_blue());
         }
         Err(e) => println!("{}", format!("❌ {}", e).red()),
     }
